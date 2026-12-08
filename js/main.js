@@ -90,47 +90,104 @@
     });
   }
 
-  // Hero: neural-network particle field that reacts to the pointer
+  // Background: smooth Antigravity-style cursor-following dot field
   const cv = $('#net'), ctx = cv.getContext('2d');
-  let W, H, pts = [], mouse = { x: -999, y: -999 };
+  let W = innerWidth, H = innerHeight, pts = [];
+  let mouse = { x: -999, y: -999, active: false };
+  let cursor = { x: -999, y: -999 };
   function size() {
     const d = devicePixelRatio || 1;
-    W = cv.clientWidth; H = cv.clientHeight;
+    W = innerWidth; H = innerHeight;
     cv.width = W * d; cv.height = H * d;
     ctx.setTransform(d, 0, 0, d, 0, 0);
-    const n = Math.min(90, Math.floor(W * H / 14000));
-    pts = Array.from({ length: n }, () => ({
-      x: Math.random() * W, y: Math.random() * H,
-      vx: (Math.random() - .5) * .35, vy: (Math.random() - .5) * .35
-    }));
+    const n = Math.min(85, Math.max(28, Math.floor(W * H / 16000)));
+    pts = Array.from({ length: n }, () => {
+      const vx = (Math.random() - .5) * .28, vy = (Math.random() - .5) * .28;
+      return {
+        x: Math.random() * W, y: Math.random() * H,
+        vx, vy, bvx: vx, bvy: vy,
+        r: 1.3 + Math.random() * 1.1
+      };
+    });
   }
   function frame() {
     ctx.clearRect(0, 0, W, H);
+    if (mouse.active) {
+      if (cursor.x < -500) { cursor.x = mouse.x; cursor.y = mouse.y; }
+      cursor.x += (mouse.x - cursor.x) * 0.08;
+      cursor.y += (mouse.y - cursor.y) * 0.08;
+    }
     for (const p of pts) {
+      if (mouse.active) {
+        const dx = cursor.x - p.x, dy = cursor.y - p.y, d = Math.hypot(dx, dy);
+        if (d < 240 && d > 42) {
+          const pull = (1 - d / 240) * 0.045;
+          p.vx += (dx / d) * pull;
+          p.vy += (dy / d) * pull;
+        }
+      }
+      p.vx = p.vx * 0.96 + p.bvx * 0.04;
+      p.vy = p.vy * 0.96 + p.bvy * 0.04;
       p.x += p.vx; p.y += p.vy;
-      if (p.x < 0 || p.x > W) p.vx *= -1;
-      if (p.y < 0 || p.y > H) p.vy *= -1;
-      const dx = p.x - mouse.x, dy = p.y - mouse.y, d = Math.hypot(dx, dy);
-      if (d < 140 && d > 0) { p.x += dx / d * 1.2; p.y += dy / d * 1.2; }
+      if (p.x < 0) p.x += W; if (p.x > W) p.x -= W;
+      if (p.y < 0) p.y += H; if (p.y > H) p.y -= H;
     }
     for (let i = 0; i < pts.length; i++) {
       const a = pts[i];
-      ctx.fillStyle = 'rgba(198,244,50,.85)';
-      ctx.beginPath(); ctx.arc(a.x, a.y, 1.8, 0, 6.283); ctx.fill();
+      ctx.fillStyle = 'rgba(255,107,74,.55)';
+      ctx.beginPath(); ctx.arc(a.x, a.y, a.r, 0, 6.283); ctx.fill();
+      if (mouse.active) {
+        const dc = Math.hypot(a.x - cursor.x, a.y - cursor.y);
+        if (dc < 160) {
+          ctx.strokeStyle = `rgba(255,107,74,${(1 - dc / 160) * .24})`;
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(cursor.x, cursor.y); ctx.stroke();
+        }
+      }
       for (let j = i + 1; j < pts.length; j++) {
         const b = pts[j], d = Math.hypot(a.x - b.x, a.y - b.y);
-        if (d < 130) {
-          ctx.strokeStyle = `rgba(198,244,50,${(1 - d / 130) * .28})`;
+        if (d < 120) {
+          ctx.strokeStyle = `rgba(255,107,74,${(1 - d / 120) * .16})`;
           ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
         }
       }
     }
     if (!reduce) requestAnimationFrame(frame);
   }
-  cv.parentElement.addEventListener('pointermove', e => {
-    const r = cv.getBoundingClientRect(); mouse = { x: e.clientX - r.left, y: e.clientY - r.top };
-  });
-  cv.parentElement.addEventListener('pointerleave', () => { mouse = { x: -999, y: -999 }; });
+  addEventListener('pointermove', e => { mouse = { x: e.clientX, y: e.clientY, active: true }; }, { passive: true });
+  document.addEventListener('pointerleave', () => { mouse.active = false; });
   addEventListener('resize', size);
   size(); frame();
+
+  // Direct mail form via FormSubmit
+  const form = $('#mail-form'), status = $('#form-status'), submitBtn = $('#mail-submit');
+  if (form) {
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Sending...';
+      status.className = 'form-status';
+      status.textContent = '';
+      try {
+        const res = await fetch('https://formsubmit.co/ajax/karansharma21004@gmail.com', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({
+            email: $('#sender-email').value.trim(),
+            _subject: $('#mail-subject').value.trim(),
+            message: $('#mail-body').value.trim()
+          })
+        });
+        if (!res.ok) throw new Error('Request failed');
+        status.className = 'form-status ok';
+        status.textContent = 'Message sent! I’ll get back to you soon.';
+        form.reset();
+      } catch {
+        status.className = 'form-status err';
+        status.textContent = 'Could not send right now — please email directly.';
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Send message';
+      }
+    });
+  }
 })();

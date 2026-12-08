@@ -6,20 +6,30 @@
   <title>Karan Sharma — AI/ML Engineer (LLMs, Vision-Language, MLOps)</title>
   <meta name="description" content="Karan Sharma, AI/ML engineer. Deploys LLM, vision-language and diffusion systems to production at Dripi. Open to AI/ML roles.">
   <meta name="theme-color" content="#0B0B0C">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>✳</text></svg>">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><circle cx=%2250%22 cy=%2250%22 r=%2246%22 fill=%22%230B0B0C%22 stroke=%22%23FF6B4A%22 stroke-width=%226%22/><circle cx=%2237%22 cy=%2243%22 r=%225%22 fill=%22%23FFFFFF%22/><circle cx=%2263%22 cy=%2243%22 r=%225%22 fill=%22%23FFFFFF%22/><path d=%22M35 62 Q50 74 65 62%22 fill=%22none%22 stroke=%22%23FF6B4A%22 stroke-width=%226%22 stroke-linecap=%22round%22/></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
   <script>document.documentElement.classList.add('js')</script>
 </head>
 <body id="top">
   <div class="progress" id="progress"></div>
+  <canvas id="net" aria-hidden="true"></canvas>
   <div class="glow" id="glow" aria-hidden="true"></div>
   <a class="skip" href="#main">Skip to content</a>
 
   <header class="nav" id="nav">
-    <a class="logo" href="#top">KS<span>✳</span></a>
+    <a class="logo" href="#top" aria-label="Karan Sharma Home">
+      <svg class="face-logo" width="32" height="32" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+        <rect x="1.5" y="1.5" width="37" height="37" rx="11" fill="#121316" stroke="#FF6B4A" stroke-width="1.8"/>
+        <path d="M11 15.5C11 11.5 14.8 9 20 9C25.2 9 29 11.5 29 15.5" stroke="#FF6B4A" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="15" cy="19.5" r="1.8" fill="#FFFFFF"/>
+        <circle cx="25" cy="19.5" r="1.8" fill="#FFFFFF"/>
+        <path d="M15.5 26C17 28 23 28 24.5 26" stroke="#FF6B4A" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <span>Karan</span>
+    </a>
     <nav aria-label="Primary">
       <a href="#capabilities">Skills</a>
       <a href="#work">Work</a>
@@ -31,7 +41,6 @@
 
   <main id="main">
     <section class="hero">
-      <canvas id="net" aria-hidden="true"></canvas>
       <div class="hero-in">
         <p class="pill"><i></i> AI/ML Engineer · Open to full-time roles</p>
         <h1>I build AI systems that <em id="rot">ship.</em></h1>
@@ -181,14 +190,37 @@
 
     <section class="block contact rv" id="contact">
       <h2>Hiring for AI/ML? Let’s talk.</h2>
-      <a class="mail" href="mailto:karansharma21004@gmail.com">karansharma21004@gmail.com</a>
-      <p class="links">
-        <a href="assets/Karan_Sharma_Resume.pdf" target="_blank" rel="noopener">Resume (PDF) ↗</a>
-        <a href="https://www.linkedin.com/in/karan-sharma01/" target="_blank" rel="noopener">LinkedIn ↗</a>
-        <a href="https://github.com/karannsharma01" target="_blank" rel="noopener">GitHub ↗</a>
-        <a href="https://leetcode.com/u/karannsharma01/" target="_blank" rel="noopener">LeetCode ↗</a>
-        <a href="https://www.youtube.com/@karanosharma" target="_blank" rel="noopener">YouTube ↗</a>
-      </p>
+      <div class="contact-grid">
+        <div>
+          <a class="mail" href="mailto:karansharma21004@gmail.com">karansharma21004@gmail.com</a>
+          <p class="contact-note">Send a quick message directly using the form, or reach out via email and socials below.</p>
+          <p class="links">
+            <a href="assets/Karan_Sharma_Resume.pdf" target="_blank" rel="noopener">Resume (PDF) ↗</a>
+            <a href="https://www.linkedin.com/in/karan-sharma01/" target="_blank" rel="noopener">LinkedIn ↗</a>
+            <a href="https://github.com/karannsharma01" target="_blank" rel="noopener">GitHub ↗</a>
+            <a href="https://leetcode.com/u/karannsharma01/" target="_blank" rel="noopener">LeetCode ↗</a>
+            <a href="https://www.youtube.com/@karanosharma" target="_blank" rel="noopener">YouTube ↗</a>
+          </p>
+        </div>
+        <form class="mail-form" id="mail-form">
+          <div class="field">
+            <label for="sender-email">Your Email</label>
+            <input type="email" id="sender-email" name="email" placeholder="you@company.com" required>
+          </div>
+          <div class="field">
+            <label for="mail-subject">Subject</label>
+            <input type="text" id="mail-subject" name="_subject" placeholder="AI/ML role or project inquiry" required>
+          </div>
+          <div class="field">
+            <label for="mail-body">Message</label>
+            <textarea id="mail-body" name="message" rows="4" placeholder="Write your message..." required></textarea>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-fill magnet" id="mail-submit">Send message</button>
+            <span class="form-status" id="form-status" role="status" aria-live="polite"></span>
+          </div>
+        </form>
+      </div>
     </section>
   </main>
 
