@@ -12,14 +12,25 @@
   const targets = links.map(a => $(a.getAttribute('href')));
   function onScroll() {
     const max = document.documentElement.scrollHeight - innerHeight;
-    bar.style.transform = `scaleX(${max > 0 ? scrollY / max : 0})`;
+    const p = max > 0 ? scrollY / max : 0;
+    bar.style.transform = `scaleX(${p})`;
     nav.classList.toggle('solid', scrollY > 40);
+    if (!reduce) {
+      document.documentElement.style.setProperty('--scroll-p', p.toFixed(4));
+      const hp = Math.min(scrollY / innerHeight, 1);
+      document.documentElement.style.setProperty('--hero-y', (hp * 56).toFixed(1));
+      document.documentElement.style.setProperty('--hero-o', Math.max(1 - hp * 1.15, 0).toFixed(3));
+    }
     let cur = -1;
     targets.forEach((t, i) => { if (t && t.getBoundingClientRect().top < innerHeight * 0.4) cur = i; });
     links.forEach((a, i) => a.classList.toggle('active', i === cur));
   }
   addEventListener('scroll', onScroll, { passive: true });
   onScroll();
+
+  // Staggered delays for timeline & skill chips
+  $$('.timeline li').forEach((li, i) => { li.style.transitionDelay = `${i * 80}ms`; });
+  $$('.chips li').forEach((li, i) => { li.style.transitionDelay = `${Math.min(i, 16) * 28}ms`; });
 
   // Reveal on scroll (staggered inside grids)
   const io = new IntersectionObserver(entries => {
@@ -104,12 +115,12 @@
     }
     for (let i = 0; i < pts.length; i++) {
       const a = pts[i];
-      ctx.fillStyle = 'rgba(123,134,255,.8)';
+      ctx.fillStyle = 'rgba(198,244,50,.85)';
       ctx.beginPath(); ctx.arc(a.x, a.y, 1.8, 0, 6.283); ctx.fill();
       for (let j = i + 1; j < pts.length; j++) {
         const b = pts[j], d = Math.hypot(a.x - b.x, a.y - b.y);
         if (d < 130) {
-          ctx.strokeStyle = `rgba(34,211,238,${(1 - d / 130) * .35})`;
+          ctx.strokeStyle = `rgba(198,244,50,${(1 - d / 130) * .28})`;
           ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
         }
       }
