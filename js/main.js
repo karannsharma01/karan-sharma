@@ -96,67 +96,85 @@
   let mouse = { x: -999, y: -999, active: false };
   let cursor = { x: -999, y: -999 };
   function size() {
-    const d = devicePixelRatio || 1;
+    const d = Math.min(devicePixelRatio || 1, 2);
     W = innerWidth; H = innerHeight;
     cv.width = W * d; cv.height = H * d;
     ctx.setTransform(d, 0, 0, d, 0, 0);
-    const n = Math.min(85, Math.max(28, Math.floor(W * H / 16000)));
-    pts = Array.from({ length: n }, () => {
-      const vx = (Math.random() - .5) * .28, vy = (Math.random() - .5) * .28;
+    const n = Math.min(130, Math.max(45, Math.floor((W * H) / 11500)));
+    pts = Array.from({ length: n }, (_, idx) => {
+      const hx = Math.random() * W, hy = Math.random() * H;
       return {
-        x: Math.random() * W, y: Math.random() * H,
-        vx, vy, bvx: vx, bvy: vy,
-        r: 1.3 + Math.random() * 1.1
+        x: hx, y: hy, hx, hy, vx: 0, vy: 0,
+        r: 1.4 + Math.random() * 0.9,
+        angle: (idx / n) * Math.PI * 2 + Math.random(),
+        orbit: 38 + Math.random() * 110,
+        speed: (Math.random() > .5 ? 1 : -1) * (0.004 + Math.random() * 0.006),
+        drift: Math.random() * Math.PI * 2
       };
     });
   }
-  function frame() {
+  function frame(t = 0) {
     ctx.clearRect(0, 0, W, H);
     if (mouse.active) {
       if (cursor.x < -500) { cursor.x = mouse.x; cursor.y = mouse.y; }
-      cursor.x += (mouse.x - cursor.x) * 0.08;
-      cursor.y += (mouse.y - cursor.y) * 0.08;
+      cursor.x += (mouse.x - cursor.x) * 0.09;
+      cursor.y += (mouse.y - cursor.y) * 0.09;
     }
+    const time = t * 0.0007;
     for (const p of pts) {
+      const homeX = p.hx + Math.sin(time + p.drift) * 14;
+      const homeY = p.hy + Math.cos(time * 0.9 + p.drift) * 14;
+      let near = 0;
       if (mouse.active) {
         const dx = cursor.x - p.x, dy = cursor.y - p.y, d = Math.hypot(dx, dy);
-        if (d < 240 && d > 42) {
-          const pull = (1 - d / 240) * 0.045;
-          p.vx += (dx / d) * pull;
-          p.vy += (dy / d) * pull;
+        if (d < 260) {
+          near = 1 - d / 260;
+          p.angle += p.speed;
+          const tx = cursor.x + Math.cos(p.angle) * p.orbit;
+          const ty = cursor.y + Math.sin(p.angle) * p.orbit;
+          p.vx += (tx - p.x) * (0.008 + near * 0.014);
+          p.vy += (ty - p.y) * (0.008 + near * 0.014);
         }
       }
-      p.vx = p.vx * 0.96 + p.bvx * 0.04;
-      p.vy = p.vy * 0.96 + p.bvy * 0.04;
-      p.x += p.vx; p.y += p.vy;
-      if (p.x < 0) p.x += W; if (p.x > W) p.x -= W;
-      if (p.y < 0) p.y += H; if (p.y > H) p.y -= H;
+      if (near === 0) {
+        p.vx += (homeX - p.x) * 0.01;
+        p.vy += (homeY - p.y) * 0.01;
+      }
+      p.vx *= 0.88;
+      p.vy *= 0.88;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.near = near;
     }
     for (let i = 0; i < pts.length; i++) {
       const a = pts[i];
-      ctx.fillStyle = 'rgba(255,107,74,.55)';
-      ctx.beginPath(); ctx.arc(a.x, a.y, a.r, 0, 6.283); ctx.fill();
-      if (mouse.active) {
-        const dc = Math.hypot(a.x - cursor.x, a.y - cursor.y);
-        if (dc < 160) {
-          ctx.strokeStyle = `rgba(255,107,74,${(1 - dc / 160) * .24})`;
-          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(cursor.x, cursor.y); ctx.stroke();
-        }
-      }
-      for (let j = i + 1; j < pts.length; j++) {
-        const b = pts[j], d = Math.hypot(a.x - b.x, a.y - b.y);
-        if (d < 120) {
-          ctx.strokeStyle = `rgba(255,107,74,${(1 - d / 120) * .16})`;
-          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      const alpha = 0.28 + a.near * 0.62;
+      const rad = a.r + a.near * 1.1;
+      ctx.fillStyle = `rgba(255,107,74,${alpha.toFixed(2)})`;
+      ctx.beginPath(); ctx.arc(a.x, a.y, rad, 0, 6.283); ctx.fill();
+      if (a.near > 0.05) {
+        for (let j = i + 1; j < pts.length; j++) {
+          const b = pts[j];
+          if (b.near <= 0.05) continue;
+          const d = Math.hypot(a.x - b.x, a.y - b.y);
+          if (d < 125) {
+            const lineA = (1 - d / 125) * Math.min(a.near, b.near) * 0.42;
+            ctx.strokeStyle = `rgba(255,120,88,${lineA.toFixed(3)})`;
+            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+          }
         }
       }
     }
     if (!reduce) requestAnimationFrame(frame);
   }
-  addEventListener('pointermove', e => { mouse = { x: e.clientX, y: e.clientY, active: true }; }, { passive: true });
-  document.addEventListener('pointerleave', () => { mouse.active = false; });
+  const onPointer = e => { mouse = { x: e.clientX, y: e.clientY, active: true }; };
+  addEventListener('pointermove', onPointer, { passive: true });
+  addEventListener('mousemove', onPointer, { passive: true });
+  document.addEventListener('mouseleave', () => { mouse.active = false; });
+  addEventListener('blur', () => { mouse.active = false; });
   addEventListener('resize', size);
-  size(); frame();
+  size();
+  frame(0);
 
   // Direct mail form via FormSubmit
   const form = $('#mail-form'), status = $('#form-status'), submitBtn = $('#mail-submit');
