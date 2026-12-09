@@ -90,7 +90,7 @@
     const glow = $('#glow');
     addEventListener('pointermove', e => {
       glow.classList.add('on');
-      glow.style.transform = `translate(${e.clientX - 270}px, ${e.clientY - 270}px)`;
+      glow.style.transform = `translate(${e.clientX - 340}px, ${e.clientY - 340}px)`;
     });
     $$('.spot').forEach(c => c.addEventListener('pointermove', e => {
       const r = c.getBoundingClientRect();
@@ -106,96 +106,92 @@
     });
   }
 
-  // Background: dynamic free-floating Antigravity-style cursor-repelling dots (no fixed pivots)
+  // Background: precision interactive dot-matrix with magnetic ripple & Coral spotlight
   const cv = $('#net'), ctx = cv.getContext('2d');
-  let W = innerWidth, H = innerHeight, pts = [];
+  let W = innerWidth, H = innerHeight, pts = [], cols = 0, rows = 0;
   let mouse = { x: -999, y: -999, active: false };
-  let cursor = { x: -999, y: -999 };
-  const palette = [
-    [255, 107, 74],  // coral
-    [255, 148, 114], // warm peach
-    [255, 255, 255]  // crisp white
-  ];
+  let cursor = { x: W * 0.72, y: H * 0.42 };
+  const GAP = 38;
   function size() {
     const d = Math.min(devicePixelRatio || 1, 2);
     W = innerWidth; H = innerHeight;
     cv.width = W * d; cv.height = H * d;
     ctx.setTransform(d, 0, 0, d, 0, 0);
-    const n = Math.min(200, Math.max(85, Math.floor((W * H) / 7200)));
-    pts = Array.from({ length: n }, () => {
-      const color = palette[Math.random() < 0.6 ? 0 : (Math.random() < 0.65 ? 1 : 2)];
-      const angle = Math.random() * Math.PI * 2;
-      const speed = 0.25 + Math.random() * 0.45;
-      return {
-        x: Math.random() * W,
-        y: Math.random() * H,
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed,
-        angle,
-        speed,
-        turn: (Math.random() - 0.5) * 0.014,
-        r: 1.35 + Math.random() * 1.15,
-        color,
-        baseA: color[0] === 255 && color[1] === 255 ? 0.22 : 0.38
-      };
-    });
-  }
-  function drawPill(x, y, vx, vy, r, color, alpha) {
-    const speed = Math.hypot(vx, vy);
-    ctx.fillStyle = `rgba(${color[0]},${color[1]},${color[2]},${alpha.toFixed(3)})`;
-    if (speed > 0.75) {
-      const len = Math.min(r * 2 + speed * 1.7, r * 5);
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(Math.atan2(vy, vx));
-      ctx.beginPath();
-      ctx.roundRect(-len * 0.5, -r * 0.85, len, r * 1.7, r);
-      ctx.fill();
-      ctx.restore();
-    } else {
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, 6.283);
-      ctx.fill();
+    cols = Math.ceil(W / GAP) + 1;
+    rows = Math.ceil(H / GAP) + 1;
+    const ox = (W - (cols - 1) * GAP) * 0.5;
+    const oy = (H - (rows - 1) * GAP) * 0.5;
+    pts = [];
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const hx = ox + c * GAP, hy = oy + r * GAP;
+        pts.push({ hx, hy, x: hx, y: hy, c, r });
+      }
     }
   }
-  function frame() {
+  function frame(t = 0) {
     ctx.clearRect(0, 0, W, H);
     if (mouse.active) {
-      if (cursor.x < -500) { cursor.x = mouse.x; cursor.y = mouse.y; }
-      cursor.x += (mouse.x - cursor.x) * 0.16;
-      cursor.y += (mouse.y - cursor.y) * 0.16;
+      cursor.x += (mouse.x - cursor.x) * 0.14;
+      cursor.y += (mouse.y - cursor.y) * 0.14;
+    } else {
+      const ix = W * 0.74 + Math.cos(t * 0.00045) * 90;
+      const iy = H * 0.42 + Math.sin(t * 0.00055) * 55;
+      cursor.x += (ix - cursor.x) * 0.03;
+      cursor.y += (iy - cursor.y) * 0.03;
     }
 
     const radius = 210;
-    for (const p of pts) {
-      p.angle += p.turn;
-      const dvx = Math.cos(p.angle) * p.speed;
-      const dvy = Math.sin(p.angle) * p.speed;
+    const waveT = t * 0.0014;
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i];
+      const dx = p.hx - cursor.x, dy = p.hy - cursor.y;
+      const d = Math.hypot(dx, dy);
+      const near = d < radius ? 1 - d / radius : 0;
 
-      let near = 0;
-      if (mouse.active) {
-        const dx = p.x - cursor.x, dy = p.y - cursor.y, d = Math.hypot(dx, dy);
-        if (d < radius && d > 0.01) {
-          near = 1 - d / radius;
-          const force = Math.pow(near, 1.35) * 2.4;
-          p.vx += (dx / d) * force;
-          p.vy += (dy / d) * force;
+      // Subtle magnetic outward ripple near cursor + gentle spring
+      let tx = p.hx, ty = p.hy;
+      if (near > 0 && d > 0.01) {
+        const push = Math.pow(near, 1.45) * 16;
+        tx += (dx / d) * push;
+        ty += (dy / d) * push;
+      }
+      p.x += (tx - p.x) * 0.16;
+      p.y += (ty - p.y) * 0.16;
+
+      // Subtle diagonal breathing sheen across the dot grid
+      const breath = (Math.sin(p.c * 0.35 + p.r * 0.25 - waveT) + 1) * 0.5;
+      const baseA = 0.055 + breath * 0.035;
+      const glowA = near * (mouse.active ? 0.72 : 0.42);
+      const r = 1.05 + near * 1.25;
+
+      if (near > 0.02) {
+        const mix = near;
+        const cr = Math.round(255);
+        const cg = Math.round(255 - mix * 148);
+        const cb = Math.round(255 - mix * 181);
+        ctx.fillStyle = `rgba(${cr},${cg},${cb},${(baseA + glowA).toFixed(3)})`;
+      } else {
+        ctx.fillStyle = `rgba(255,255,255,${baseA.toFixed(3)})`;
+      }
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r, 0, 6.283);
+      ctx.fill();
+
+      // Delicate architectural grid hairlines inside the inner spotlight
+      if (near > 0.22) {
+        const lineA = Math.pow((near - 0.22) / 0.78, 1.3) * (mouse.active ? 0.2 : 0.1);
+        ctx.strokeStyle = `rgba(255,107,74,${lineA.toFixed(3)})`;
+        ctx.lineWidth = 0.85;
+        if (p.c + 1 < cols) {
+          const right = pts[i + 1];
+          ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(right.x, right.y); ctx.stroke();
+        }
+        if (p.r + 1 < rows) {
+          const down = pts[i + cols];
+          ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(down.x, down.y); ctx.stroke();
         }
       }
-      // Smoothly blend back to free-floating drift without pulling to any fixed point
-      p.vx = p.vx * 0.94 + dvx * 0.06;
-      p.vy = p.vy * 0.94 + dvy * 0.06;
-      p.x += p.vx;
-      p.y += p.vy;
-
-      if (p.x < -12) p.x = W + 12;
-      else if (p.x > W + 12) p.x = -12;
-      if (p.y < -12) p.y = H + 12;
-      else if (p.y > H + 12) p.y = -12;
-
-      const boost = Math.min(1, Math.max(near, (Math.hypot(p.vx, p.vy) - p.speed) / 3));
-      const alpha = p.baseA + boost * 0.56;
-      drawPill(p.x, p.y, p.vx, p.vy, p.r + boost * 0.7, p.color, alpha);
     }
     requestAnimationFrame(frame);
   }
