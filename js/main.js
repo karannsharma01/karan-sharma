@@ -106,7 +106,7 @@
     });
   }
 
-  // Background: smooth Antigravity-style cursor-repelling dot field
+  // Background: dynamic free-floating Antigravity-style cursor-repelling dots (no fixed pivots)
   const cv = $('#net'), ctx = cv.getContext('2d');
   let W = innerWidth, H = innerHeight, pts = [];
   let mouse = { x: -999, y: -999, active: false };
@@ -121,31 +121,30 @@
     W = innerWidth; H = innerHeight;
     cv.width = W * d; cv.height = H * d;
     ctx.setTransform(d, 0, 0, d, 0, 0);
-    const cols = Math.max(9, Math.round(W / 86));
-    const rows = Math.max(7, Math.round(H / 86));
-    const cw = W / cols, ch = H / rows;
-    pts = [];
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        const hx = (c + 0.15 + Math.random() * 0.7) * cw;
-        const hy = (r + 0.15 + Math.random() * 0.7) * ch;
-        const color = palette[Math.random() < 0.6 ? 0 : (Math.random() < 0.65 ? 1 : 2)];
-        pts.push({
-          x: hx, y: hy, hx, hy, vx: 0, vy: 0,
-          r: 1.35 + Math.random() * 1.1,
-          color,
-          baseA: color[0] === 255 && color[1] === 255 ? 0.2 : 0.36,
-          phase: Math.random() * Math.PI * 2,
-          freq: 0.6 + Math.random() * 0.7
-        });
-      }
-    }
+    const n = Math.min(200, Math.max(85, Math.floor((W * H) / 7200)));
+    pts = Array.from({ length: n }, () => {
+      const color = palette[Math.random() < 0.6 ? 0 : (Math.random() < 0.65 ? 1 : 2)];
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 0.25 + Math.random() * 0.45;
+      return {
+        x: Math.random() * W,
+        y: Math.random() * H,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        angle,
+        speed,
+        turn: (Math.random() - 0.5) * 0.014,
+        r: 1.35 + Math.random() * 1.15,
+        color,
+        baseA: color[0] === 255 && color[1] === 255 ? 0.22 : 0.38
+      };
+    });
   }
   function drawPill(x, y, vx, vy, r, color, alpha) {
     const speed = Math.hypot(vx, vy);
     ctx.fillStyle = `rgba(${color[0]},${color[1]},${color[2]},${alpha.toFixed(3)})`;
-    if (speed > 0.45) {
-      const len = Math.min(r * 2 + speed * 1.9, r * 5);
+    if (speed > 0.75) {
+      const len = Math.min(r * 2 + speed * 1.7, r * 5);
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(Math.atan2(vy, vx));
@@ -159,7 +158,7 @@
       ctx.fill();
     }
   }
-  function frame(t = 0) {
+  function frame() {
     ctx.clearRect(0, 0, W, H);
     if (mouse.active) {
       if (cursor.x < -500) { cursor.x = mouse.x; cursor.y = mouse.y; }
@@ -167,32 +166,36 @@
       cursor.y += (mouse.y - cursor.y) * 0.16;
     }
 
-    const time = t * 0.0008;
     const radius = 210;
     for (const p of pts) {
-      const homeX = p.hx + Math.sin(time * p.freq + p.phase) * 14;
-      const homeY = p.hy + Math.cos(time * p.freq * 0.85 + p.phase) * 14;
+      p.angle += p.turn;
+      const dvx = Math.cos(p.angle) * p.speed;
+      const dvy = Math.sin(p.angle) * p.speed;
+
       let near = 0;
       if (mouse.active) {
         const dx = p.x - cursor.x, dy = p.y - cursor.y, d = Math.hypot(dx, dy);
         if (d < radius && d > 0.01) {
           near = 1 - d / radius;
-          const force = Math.pow(near, 1.35) * 3.6;
+          const force = Math.pow(near, 1.35) * 2.4;
           p.vx += (dx / d) * force;
           p.vy += (dy / d) * force;
         }
       }
-      // Smooth spring return back to drifting home position
-      p.vx += (homeX - p.x) * 0.032;
-      p.vy += (homeY - p.y) * 0.032;
-      p.vx *= 0.84;
-      p.vy *= 0.84;
+      // Smoothly blend back to free-floating drift without pulling to any fixed point
+      p.vx = p.vx * 0.94 + dvx * 0.06;
+      p.vy = p.vy * 0.94 + dvy * 0.06;
       p.x += p.vx;
       p.y += p.vy;
 
-      const disp = Math.min(1, Math.hypot(p.x - homeX, p.y - homeY) / 70);
-      const alpha = p.baseA + Math.max(near, disp) * 0.58;
-      drawPill(p.x, p.y, p.vx, p.vy, p.r + disp * 0.8, p.color, alpha);
+      if (p.x < -12) p.x = W + 12;
+      else if (p.x > W + 12) p.x = -12;
+      if (p.y < -12) p.y = H + 12;
+      else if (p.y > H + 12) p.y = -12;
+
+      const boost = Math.min(1, Math.max(near, (Math.hypot(p.vx, p.vy) - p.speed) / 3));
+      const alpha = p.baseA + boost * 0.56;
+      drawPill(p.x, p.y, p.vx, p.vy, p.r + boost * 0.7, p.color, alpha);
     }
     requestAnimationFrame(frame);
   }
