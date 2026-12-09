@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=6">
+  <link rel="stylesheet" href="css/style.css?v=7">
   <script>document.documentElement.classList.add('js')</script>
 </head>
 <body id="top">
@@ -38,6 +38,7 @@
     <nav aria-label="Primary">
       <a href="#capabilities">Skills</a>
       <a href="#work">Work</a>
+      <a href="#thinking">Process</a>
       <a href="#about">Experience</a>
       <a href="#contact">Contact</a>
     </nav>
@@ -59,12 +60,12 @@
       <a class="scroll" href="#stats" aria-label="Scroll down">scroll<span></span></a>
     </section>
 
-    <section class="stats rv" id="stats" aria-label="Highlights">
-      <div><b><span data-count="8">8</span>s</b><span>faster image generation on a 16GB GPU</span></div>
-      <div><b><span data-count="66">66</span></b><span>clothing classes in the try-on pipeline</span></div>
-      <div><b><span data-count="25.15" data-dec="2">25.15</span> dB</b><span>PSNR with ESRGAN on DIV2K</span></div>
-      <div><b>0.998</b><span>R² on a freight-rate forecasting model</span></div>
-      <div><b>ICMLDE ’24</b><span>research paper presentation</span></div>
+    <section class="stats rv" id="stats" aria-label="Strong points and highlights">
+      <div><b>GATE CS ’26</b><span>Qualified · top 10% across 2.11L+ candidates</span></div>
+      <div><b><span data-count="160">160</span>+</b><span>LeetCode &amp; GFG DSA problems solved</span></div>
+      <div><b>Open Source</b><span>LLaMA 3.3, Qwen2-VL, FLUX &amp; YOLOv8 in prod</span></div>
+      <div><b>ML Models</b><span>0.998 R² forecasting · 8s faster 16GB GPU inference</span></div>
+      <div><b>ICMLDE ’24</b><span>Published RoBERTa QA research at NIT Hamirpur</span></div>
     </section>
 
     <div class="marquee" aria-hidden="true">
@@ -169,6 +170,40 @@
       <p class="more rv"><a href="https://github.com/karannsharma01?tab=repositories" target="_blank" rel="noopener">All repositories on GitHub ↗</a></p>
     </section>
 
+    <section class="block rv" id="thinking">
+      <h2>How I work</h2>
+      <div class="process-wrap">
+        <div class="tabs" role="tablist" aria-label="Engineering workflow">
+          <button type="button" role="tab" aria-selected="true" aria-controls="p0" id="t0"><span>01</span> Diagnose</button>
+          <button type="button" role="tab" aria-selected="false" aria-controls="p1" id="t1" tabindex="-1"><span>02</span> Measure</button>
+          <button type="button" role="tab" aria-selected="false" aria-controls="p2" id="t2" tabindex="-1"><span>03</span> Ship</button>
+          <button type="button" role="tab" aria-selected="false" aria-controls="p3" id="t3" tabindex="-1"><span>04</span> Iterate</button>
+        </div>
+        <div class="panels">
+          <div class="panel spot" role="tabpanel" id="p0" aria-labelledby="t0">
+            <p class="meta">Step 01 · Root cause first</p>
+            <h3>Find the real bottleneck before touching the model.</h3>
+            <p>An HTTP 504 timeout, a 16GB VRAM out-of-memory crash, and a leaking time-series feature each have distinct root causes. I profile memory, concurrency, and data leakage before changing model weights or architecture.</p>
+          </div>
+          <div class="panel spot" role="tabpanel" id="p1" aria-labelledby="t1" hidden>
+            <p class="meta">Step 02 · Metric-driven</p>
+            <h3>Decide the target metric up front.</h3>
+            <p>Whether it is 8 seconds off diffusion latency, 16GB VRAM headroom, 0.9984 R² and 1.64% MAPE in walk-forward validation, or 25.15 dB PSNR, every engineering iteration has to move a measurable number.</p>
+          </div>
+          <div class="panel spot" role="tabpanel" id="p2" aria-labelledby="t2" hidden>
+            <p class="meta">Step 03 · Production ready</p>
+            <h3>Deployed behind a reliable API is the definition of done.</h3>
+            <p>I package open-source LLMs, vision-language, and segmentation pipelines into quantized Dockerized FastAPI services with async semaphores, CI/CD, and cloud monitoring so they hold up under real user traffic.</p>
+          </div>
+          <div class="panel spot" role="tabpanel" id="p3" aria-labelledby="t3" hidden>
+            <p class="meta">Step 04 · Continuous depth</p>
+            <h3>Keep CS fundamentals and research sharp.</h3>
+            <p>Qualifying GATE CS 2026, solving 160+ DSA problems, and publishing NLP research from NIT Hamirpur &amp; IIT Mandi reinforce the systems and mathematical foundations behind my production AI work.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section class="block" id="about">
       <h2 class="rv">Experience &amp; education</h2>
       <div class="cols wide-cols">
@@ -183,11 +218,12 @@
           <ul class="chips">
             <li>Python</li><li>C/C++</li><li>JavaScript</li><li>SQL</li><li>PyTorch</li><li>TensorFlow</li><li>Scikit-learn</li><li>Hugging Face</li><li>LangChain</li><li>Docker</li><li>Kubernetes</li><li>AWS EC2</li><li>GitHub Actions</li><li>CI/CD</li><li>FastAPI</li><li>MongoDB</li><li>MySQL</li><li>Qdrant</li><li>ChromaDB</li><li>Streamlit</li>
           </ul>
-          <h3 class="small mt">Certifications &amp; practice</h3>
+          <h3 class="small mt">Certifications &amp; achievements</h3>
           <ul class="plain">
+            <li>GATE CS 2026 Qualified — AIR 21,411 / 211,020 candidates (Score: 383)</li>
             <li>Python 3.4.3 Training, IIT Bombay (2023)</li>
             <li>SQL and Relational Databases 101, Cognitive Class (2024)</li>
-            <li><a href="https://leetcode.com/u/karannsharma01/" target="_blank" rel="noopener">150+ problems solved on LeetCode and GFG ↗</a></li>
+            <li><a href="https://leetcode.com/u/karannsharma01/" target="_blank" rel="noopener">160+ problems solved on LeetCode and GFG ↗</a></li>
           </ul>
         </div>
       </div>
@@ -241,6 +277,6 @@
     <span>© <span id="year">2026</span> Karan Sharma</span>
     <a href="#top">Back to the top ↑</a>
   </footer>
-  <script src="js/main.js?v=6"></script>
+  <script src="js/main.js?v=7"></script>
 </body>
 </html>

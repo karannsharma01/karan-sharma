@@ -41,6 +41,26 @@
   }, { threshold: 0.12 });
   $$('.rv').forEach(el => io.observe(el));
 
+  // How I work tabs
+  const tabs = $$('[role="tab"]');
+  const panels = tabs.map(t => document.getElementById(t.getAttribute('aria-controls')));
+  function selectTab(i, moveFocus = false) {
+    tabs.forEach((t, n) => {
+      const on = n === i;
+      t.setAttribute('aria-selected', on);
+      t.tabIndex = on ? 0 : -1;
+      if (panels[n]) panels[n].hidden = !on;
+    });
+    if (moveFocus) tabs[i].focus();
+  }
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => selectTab(i));
+    t.addEventListener('keydown', e => {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); selectTab((i + 1) % tabs.length, true); }
+      if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); selectTab((i - 1 + tabs.length) % tabs.length, true); }
+    });
+  });
+
   // Animated counters
   const co = new IntersectionObserver(entries => {
     entries.forEach(e => {
@@ -86,11 +106,11 @@
     });
   }
 
-  // Background: fluid Antigravity-style cursor-following particle field
+  // Background: smooth Antigravity-style cursor-repelling dot field
   const cv = $('#net'), ctx = cv.getContext('2d');
-  let W = innerWidth, H = innerHeight, pts = [], followers = [];
-  let mouse = { x: W * 0.68, y: H * 0.45, active: false };
-  let cursor = { x: W * 0.68, y: H * 0.45, vx: 0, vy: 0 };
+  let W = innerWidth, H = innerHeight, pts = [];
+  let mouse = { x: -999, y: -999, active: false };
+  let cursor = { x: -999, y: -999 };
   const palette = [
     [255, 107, 74],  // coral
     [255, 148, 114], // warm peach
@@ -101,45 +121,31 @@
     W = innerWidth; H = innerHeight;
     cv.width = W * d; cv.height = H * d;
     ctx.setTransform(d, 0, 0, d, 0, 0);
-    const cols = Math.max(8, Math.round(W / 105));
-    const rows = Math.max(6, Math.round(H / 105));
+    const cols = Math.max(9, Math.round(W / 86));
+    const rows = Math.max(7, Math.round(H / 86));
     const cw = W / cols, ch = H / rows;
     pts = [];
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         const hx = (c + 0.15 + Math.random() * 0.7) * cw;
         const hy = (r + 0.15 + Math.random() * 0.7) * ch;
-        const color = palette[Math.random() < 0.62 ? 0 : (Math.random() < 0.7 ? 1 : 2)];
+        const color = palette[Math.random() < 0.6 ? 0 : (Math.random() < 0.65 ? 1 : 2)];
         pts.push({
-          x: hx, y: hy, hx, hy, vx: 0, vy: 0, near: 0,
-          r: 1.25 + Math.random() * 1.15,
+          x: hx, y: hy, hx, hy, vx: 0, vy: 0,
+          r: 1.35 + Math.random() * 1.1,
           color,
-          baseA: color[0] === 255 && color[1] === 255 ? 0.18 : 0.34,
+          baseA: color[0] === 255 && color[1] === 255 ? 0.2 : 0.36,
           phase: Math.random() * Math.PI * 2,
-          freq: 0.6 + Math.random() * 0.7,
-          swirl: (Math.random() > 0.5 ? 1 : -1) * (0.35 + Math.random() * 0.45)
+          freq: 0.6 + Math.random() * 0.7
         });
       }
     }
-    followers = Array.from({ length: 28 }, (_, i) => {
-      const color = palette[i % 5 === 0 ? 2 : (i % 2 === 0 ? 0 : 1)];
-      return {
-        x: cursor.x, y: cursor.y, vx: 0, vy: 0,
-        angle: (i / 28) * Math.PI * 2,
-        orbit: 26 + (i % 7) * 14 + Math.random() * 14,
-        speed: (i % 2 === 0 ? 1 : -1) * (0.008 + Math.random() * 0.01),
-        ease: 0.035 + (i % 6) * 0.014,
-        r: 1.4 + Math.random() * 1.3,
-        color,
-        alpha: color[1] === 255 ? 0.45 : 0.72
-      };
-    });
   }
   function drawPill(x, y, vx, vy, r, color, alpha) {
     const speed = Math.hypot(vx, vy);
     ctx.fillStyle = `rgba(${color[0]},${color[1]},${color[2]},${alpha.toFixed(3)})`;
-    if (speed > 0.35) {
-      const len = Math.min(r * 2 + speed * 2.2, r * 5.2);
+    if (speed > 0.45) {
+      const len = Math.min(r * 2 + speed * 1.9, r * 5);
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(Math.atan2(vy, vx));
@@ -155,66 +161,38 @@
   }
   function frame(t = 0) {
     ctx.clearRect(0, 0, W, H);
-    const prevX = cursor.x, prevY = cursor.y;
     if (mouse.active) {
-      cursor.x += (mouse.x - cursor.x) * 0.095;
-      cursor.y += (mouse.y - cursor.y) * 0.095;
-    } else {
-      const idleX = W * 0.72 + Math.cos(t * 0.0004) * 70;
-      const idleY = H * 0.44 + Math.sin(t * 0.0005) * 45;
-      cursor.x += (idleX - cursor.x) * 0.02;
-      cursor.y += (idleY - cursor.y) * 0.02;
+      if (cursor.x < -500) { cursor.x = mouse.x; cursor.y = mouse.y; }
+      cursor.x += (mouse.x - cursor.x) * 0.16;
+      cursor.y += (mouse.y - cursor.y) * 0.16;
     }
-    cursor.vx = cursor.x - prevX;
-    cursor.vy = cursor.y - prevY;
 
     const time = t * 0.0008;
+    const radius = 210;
     for (const p of pts) {
-      const homeX = p.hx + Math.sin(time * p.freq + p.phase) * 18;
-      const homeY = p.hy + Math.cos(time * p.freq * 0.85 + p.phase) * 18;
-      const dx = p.x - cursor.x, dy = p.y - cursor.y, d = Math.hypot(dx, dy);
+      const homeX = p.hx + Math.sin(time * p.freq + p.phase) * 14;
+      const homeY = p.hy + Math.cos(time * p.freq * 0.85 + p.phase) * 14;
       let near = 0;
-      if (d < 250 && d > 0.01) {
-        near = 1 - d / 250;
-        const nx = dx / d, ny = dy / d;
-        // Soft repulsion at center, gentle ring attraction + fluid swirl outside 54px
-        if (d < 54) {
-          const push = (1 - d / 54) * 0.55;
-          p.vx += nx * push;
-          p.vy += ny * push;
-        } else {
-          const pull = near * 0.085;
-          p.vx -= nx * pull;
-          p.vy -= ny * pull;
+      if (mouse.active) {
+        const dx = p.x - cursor.x, dy = p.y - cursor.y, d = Math.hypot(dx, dy);
+        if (d < radius && d > 0.01) {
+          near = 1 - d / radius;
+          const force = Math.pow(near, 1.35) * 3.6;
+          p.vx += (dx / d) * force;
+          p.vy += (dy / d) * force;
         }
-        // Tangential flow + slight wake carry from cursor velocity
-        p.vx += (-ny * p.swirl * near * 0.16) + cursor.vx * near * 0.045;
-        p.vy += (nx * p.swirl * near * 0.16) + cursor.vy * near * 0.045;
       }
-      // Always gently spring back toward weightless drifting home position
-      p.vx += (homeX - p.x) * 0.012;
-      p.vy += (homeY - p.y) * 0.012;
-      p.vx *= 0.90;
-      p.vy *= 0.90;
+      // Smooth spring return back to drifting home position
+      p.vx += (homeX - p.x) * 0.032;
+      p.vy += (homeY - p.y) * 0.032;
+      p.vx *= 0.84;
+      p.vy *= 0.84;
       p.x += p.vx;
       p.y += p.vy;
-      p.near = near;
-      const alpha = p.baseA + near * 0.58;
-      drawPill(p.x, p.y, p.vx, p.vy, p.r + near * 0.75, p.color, alpha);
-    }
 
-    // Silky cursor-trailing micro-swarm (visible even during fast sweeps)
-    const spread = mouse.active ? 1 : 1.45;
-    for (const f of followers) {
-      f.angle += f.speed;
-      const tx = cursor.x + Math.cos(f.angle) * f.orbit * spread;
-      const ty = cursor.y + Math.sin(f.angle) * f.orbit * spread;
-      const ox = f.x, oy = f.y;
-      f.x += (tx - f.x) * f.ease;
-      f.y += (ty - f.y) * f.ease;
-      f.vx = f.x - ox;
-      f.vy = f.y - oy;
-      drawPill(f.x, f.y, f.vx, f.vy, f.r, f.color, mouse.active ? f.alpha : f.alpha * 0.45);
+      const disp = Math.min(1, Math.hypot(p.x - homeX, p.y - homeY) / 70);
+      const alpha = p.baseA + Math.max(near, disp) * 0.58;
+      drawPill(p.x, p.y, p.vx, p.vy, p.r + disp * 0.8, p.color, alpha);
     }
     requestAnimationFrame(frame);
   }
